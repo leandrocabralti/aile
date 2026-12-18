@@ -1,0 +1,95 @@
+name: Jira + Cursor Agent
+
+on:
+  repository_dispatch:
+    types: [jira-task-started]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  agent-and-build:
+    name: Run Cursor Agent, Test and Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Cursor CLI
+        run: |
+          curl https://cursor.com/install -fsS | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.cursor/bin" >> "$GITHUB_PATH"
+
+      - name: Run Cursor Agent
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          ISSUE_KEY: ${{ github.event.client_payload.issue_key }}
+          ISSUE_SUMMARY: ${{ github.event.client_payload.summary }}
+          ISSUE_DESC: ${{ github.event.client_payload.description }}
+        run: |
+          git config user.name "cursor-agent[bot]"
+          git config user.email "bot@users.noreply.github.com"
+
+          BRANCH_NAME="feat/${ISSUE_KEY}"
+          git checkout -b "${BRANCH_NAME}"
+
+          agent -p --force --output-format text \
+            "Implemente a tarefa ${ISSUE_KEY}: ${ISSUE_SUMMARY}. \
+             Detalhes: ${ISSUE_DESC}. \
+             Siga as regras do projeto em AGENTS.md e .cursor/rules/ se existirem. \
+             Crie ou atualize os testes unitários correspondentes."
+
+          if [[ -z $(git status --porcelain) ]]; then
+            echo "Nenhuma alteração de código foi feita pelo agente."
+            exit 1
+          fi
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Run unit tests
+        run: ./gradlew test
+
+      - name: Run Android Lint
+        run: ./gradlew lint
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: aile-debug-apk-${{ github.event.client_payload.issue_key }}
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Commit, Push and Open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_KEY: ${{ github.event.client_payload.issue_key }}
+          ISSUE_SUMMARY: ${{ github.event.client_payload.summary }}
+        run: |
+          BRANCH_NAME="feat/${ISSUE_KEY}"
+          git add .
+          git commit -m "feat(${ISSUE_KEY}): ${ISSUE_SUMMARY}"
+          git push origin "${BRANCH_NAME}"
+
+          gh pr create \
+            --base main \
+            --head "${BRANCH_NAME}" \
+            --title "feat(${ISSUE_KEY}): ${ISSUE_SUMMARY}" \
+            --body "PR gerado automaticamente pelo Cursor Agent para a tarefa **${ISSUE_KEY}**. Testes, lint e APK de debug foram validados nesta execução."
