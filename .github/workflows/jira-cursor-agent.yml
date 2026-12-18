@@ -35,7 +35,7 @@ jobs:
 
       - name: Run Cursor Agent
         env:
-          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY_1 }}
           ISSUE_KEY: ${{ github.event.client_payload.issue_key }}
           ISSUE_SUMMARY: ${{ github.event.client_payload.summary }}
           ISSUE_DESC: ${{ github.event.client_payload.description }}
