@@ -89,7 +89,7 @@ jobs:
           git push origin "${BRANCH_NAME}"
 
           gh pr create \
-            --base main \
+            --base develop \
             --head "${BRANCH_NAME}" \
             --title "feat(${ISSUE_KEY}): ${ISSUE_SUMMARY}" \
             --body "PR gerado automaticamente pelo Cursor Agent para a tarefa **${ISSUE_KEY}**. Testes, lint e APK de debug foram validados nesta execução."
