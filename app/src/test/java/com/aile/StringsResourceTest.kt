@@ -15,6 +15,11 @@ class StringsResourceTest {
     }
 
     @Test
+    fun cidadeStringResourceId_isGenerated() {
+        assertNotEquals(0, R.string.cidade)
+    }
+
+    @Test
     fun stringsXml_containsEstadoWithExpectedValue() {
         val stringsFile = resolveStringsXmlFile()
         assertTrue("strings.xml should exist at ${stringsFile.path}", stringsFile.exists())
@@ -37,6 +42,16 @@ class StringsResourceTest {
         val strings = parseStringResources(stringsFile)
 
         assertEquals("País", strings["pais"])
+    }
+
+    @Test
+    fun stringsXml_containsCidadeWithExpectedValue() {
+        val stringsFile = resolveStringsXmlFile()
+        assertTrue("strings.xml should exist at ${stringsFile.path}", stringsFile.exists())
+
+        val strings = parseStringResources(stringsFile)
+
+        assertEquals("cidade", strings["cidade"])
     }
 
     private fun resolveStringsXmlFile(): File {
