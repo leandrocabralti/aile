@@ -5,4 +5,5 @@
     <string name="error_loading_greeting">Não foi possível carregar os dados.</string>
     <string name="action_retry">Tentar novamente</string>
     <string name="cidade">cidade</string>
+    <string name="pais">País</string>
 </resources>
